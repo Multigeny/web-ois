@@ -8,11 +8,12 @@ from sqlalchemy import (
     Index,
     Integer,
     Table,
+    select,
     func,
     text,
 )
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import column_property, Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -67,8 +68,24 @@ class Room(Base):
     capacity: Mapped[int] = mapped_column(Integer)  # integer, а не bigint: число мест
 
 
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+
+
+event_tags = Table(
+    "event_tags",
+    Base.metadata,
+    Column("event_id", ForeignKey("events.id", ondelete="CASCADE"), primary_key=True),
+    Column("tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
 class Event(Base):
     __tablename__ = "events"
+    tags: Mapped[list[Tag]] = relationship(secondary=event_tags, passive_deletes=True)
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 3 AND 200", name="title_check"),
         CheckConstraint("capacity > 0", name="capacity_check"),
@@ -125,3 +142,12 @@ class Registration(Base):
 
     event: Mapped[Event] = relationship()
     user: Mapped[User] = relationship()
+
+
+
+Event.free_seats = column_property(
+    Event.capacity - select(func.count(Registration.id))
+    .where(Registration.event_id == Event.id, Registration.status == "active")
+    .correlate_except(Registration)
+    .scalar_subquery()
+)

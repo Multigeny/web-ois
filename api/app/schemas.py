@@ -48,6 +48,7 @@ class EventUpdate(BaseModel):
 
 
 class EventRead(EventBase):
+    free_seats: int
     id: int
 
 

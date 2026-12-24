@@ -3,13 +3,13 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import Club, Event, Registration, Room, User
+from app.models import Tag, Club, Event, Registration, Room, User
 
 TOMSK = timezone(timedelta(hours=7))
 
 
-def nov(day: int, hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 11, day, hour, minute, tzinfo=TOMSK)
+def event_time(day: int, hour: int, minute: int = 0) -> datetime:
+    return datetime.now(TOMSK).replace(hour=hour, minute=minute, second=0, microsecond=0) + timedelta(days=day)
 
 
 def main() -> None:
@@ -40,28 +40,33 @@ def main() -> None:
         yandex = Event(
             club=it_club, room=r214, author=irina, title="Как устроен поиск Яндекса",
             description="Лекция выпускника о поисковых системах",
-            starts_at=nov(20, 18), ends_at=nov(20, 20), capacity=40, status="published",
+            starts_at=event_time(1, 18), ends_at=event_time(1, 20), capacity=40, status="published",
         )
         tournament = Event(
             club=chess, room=r101, author=gleb, title="Турнир по шахматам",
             description="Блиц, контроль 5+3",
-            starts_at=nov(22, 12), ends_at=nov(22, 16), capacity=64, status="published",
+            starts_at=event_time(3, 12), ends_at=event_time(3, 16), capacity=64, status="published",
         )
         git = Event(
             club=it_club, room=cowork, author=irina, title="Мастер-класс: Git без боли",
             description="Ветки, слияния и как не потерять работу",
-            starts_at=nov(24, 17), ends_at=nov(24, 19), capacity=2, status="published",
+            starts_at=event_time(5, 17), ends_at=event_time(5, 19), capacity=2, status="published",
         )
         stalker = Event(
             club=cinema, room=r214, author=irina, title="Кино: «Сталкер»",
             description="Показ и обсуждение",
-            starts_at=nov(27, 18), ends_at=nov(27, 20, 45), capacity=40, status="pending",
+            starts_at=event_time(8, 18), ends_at=event_time(8, 20, 45), capacity=40, status="pending",
         )
         cancelled = Event(
             club=chess, room=r214, author=gleb, title="Разбор партий чемпионата",
             description="Отменено: лектор заболел",
-            starts_at=nov(20, 18, 30), ends_at=nov(20, 19, 30), capacity=30, status="cancelled",
+            starts_at=event_time(1, 18, 30), ends_at=event_time(1, 19, 30), capacity=30, status="cancelled",
         )
+        it = Tag(name="IT")
+        yandex.tags = [Tag(name="лекция"), it]
+        git.tags = [it]
+        tournament.tags = [Tag(name="турнир")]
+        stalker.tags = [Tag(name="кино")]
         session.add_all([yandex, tournament, git, stalker, cancelled])
 
         session.add_all([

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, with_expression
 
-from app.auth import CurrentUser,  OptionalUser, can_manage, ensure_can_manage
+from app.auth import CurrentUser, OptionalUser, can_manage, ensure_can_manage
 from app.db import SessionDep, violated_constraint
 from app.models import FREE_SEATS, Club, Event, Room
 from app.schemas import ErrorResponse, EventCreate, EventPage, EventRead, EventUpdate
@@ -94,6 +94,8 @@ def commit_or_409(session: Session) -> None:
 def list_events(
     session: SessionDep,
     club_id: Annotated[int | None, Query(description="Только мероприятия этого клуба")] = None,
+    room_id: Annotated[int | None, Query(description="Номер аудитории")] = None,
+    q: Annotated[str | None, Query(min_length=2, max_length=50, description="Фрагмент названия")] = None,
     date_from: Annotated[date | None, Query(description="Начиная с даты, включительно")] = None,
     date_to: Annotated[date | None, Query(description="По дату, включительно")] = None,
     page: Annotated[int, Query(ge=1, description="Номер страницы")] = 1,
@@ -102,6 +104,10 @@ def list_events(
     query = select(Event).where(Event.status == "published")
     if club_id is not None:
         query = query.where(Event.club_id == club_id)
+    if room_id is not None:
+        query = query.where(Event.room_id == room_id)
+    if q is not None:
+        query = query.where(Event.title.icontains(q, autoescape=True))
     if date_from is not None:
         query = query.where(Event.starts_at >= datetime.combine(date_from, time.min, TOMSK))
     if date_to is not None:
@@ -147,7 +153,9 @@ def create_event(payload: EventCreate, user: CurrentUser, session: SessionDep):
     summary="Изменить мероприятие",
 )
 def update_event(event_id: int, payload: EventUpdate, user: CurrentUser, session: SessionDep):
-    event = get_event_or_404(session, event_id)
+    event = session.get(Event, event_id, with_for_update=True)
+    if event is None:
+        raise HTTPException(404, "Мероприятие не найдено")
     ensure_can_manage(user, event.club)
     current = {name: getattr(event, name) for name in EventCreate.model_fields}
     merged = {**current, **payload.model_dump(exclude_unset=True)}
@@ -157,6 +165,10 @@ def update_event(event_id: int, payload: EventUpdate, user: CurrentUser, session
         errors = exc.errors(include_url=False, include_context=False, include_input=False)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, errors) from exc
     check_business_rules(session, checked, event_id=event_id)
+    if checked["capacity"] < event.capacity:
+        free = session.scalar(select(FREE_SEATS).where(Event.id == event_id))
+        if checked["capacity"] < event.capacity - free:
+            raise HTTPException(409, "Лимит меньше числа записавшихся")
     for name, value in checked.items():
         setattr(event, name, value)
     commit_or_409(session)

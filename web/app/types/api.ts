@@ -1,6 +1,8 @@
 export interface Club {
   id: number
   name: string
+  slug: string
+  description: string
 }
 
 export interface Room {
@@ -50,7 +52,10 @@ export interface MyRegistration {
   room: Room
 }
 
+
 export interface SeatsUpdate {
   event_id: number
+  status: string
+  capacity: number
   free_seats: number
 }

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { EventItem } from '~/types/api'
 
+definePageMeta({ key: route => route.path })
+const user = useUser()
+const participants = ref<{ refresh: () => Promise<void> }>()
 const route = useRoute()
 const config = useRuntimeConfig()
 
@@ -14,6 +17,13 @@ if (error.value) {
     message: notFound ? 'Такого мероприятия нет' : 'Не удалось загрузить мероприятие',
     fatal: true,
   })
+}
+
+const status = useEventStatus(event)
+const manager = computed(() => event.value && canManage(user.value, event.value.club_id))
+
+async function registrationChanged() {
+  await Promise.all([refresh(), participants.value?.refresh()])
 }
 
 const STATUS: Record<string, string> = {
@@ -49,7 +59,9 @@ useSeoMeta({
 <template>
   <article v-if="event" class="event">
     <NuxtLink to="/" class="back">← Вся афиша</NuxtLink>
-    <p class="card__club">{{ event.club?.name }}</p>
+    <p><NuxtLink class="card__club" :to="`/clubs/${event.club.slug}`">{{ event.club.name }}</NuxtLink></p>
+    <NuxtLink v-if="manager" :to="`/events/${event.id}/edit`" class="back">Изменить</NuxtLink>
+    <p v-if="status !== 'published'" class="badge">{{ STATUS[status] }}</p>
     <h1>{{ event.title }}</h1>
 
     <dl class="facts">
@@ -61,8 +73,10 @@ useSeoMeta({
       <dd><SeatsLabel :event="event" show-capacity /></dd>
     </dl>
 
+    <EventViewers :event-id="event.id" />
     <p class="event__description">{{ event.description }}</p>
 
-    <RegisterButton v-if="event.status === 'published'" :event="event" @changed="refresh()" />
+    <RegisterButton v-if="status === 'published'" :event="event" @changed="registrationChanged" />
+    <Participants v-if="manager" ref="participants" :event-id="event.id" />
   </article>
 </template>

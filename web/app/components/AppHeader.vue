@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const connected = useConnected()
 const user = useUser()
 
 async function logout() {
@@ -13,6 +14,9 @@ async function logout() {
     <div class="container header__inner">
       <NuxtLink to="/" class="header__logo">WEB-ОИС</NuxtLink>
       <span class="header__tagline">студенческая афиша</span>
+      <span class="connection" :class="{ 'connection--online': connected }" role="status">
+        {{ connected ? '● на связи' : '○ переподключаемся…' }}
+      </span>
       <nav class="header__nav">
         <template v-if="user">
           <NuxtLink v-if="user.role !== 'student'" to="/events/new">Создать</NuxtLink>

@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta, timezone
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import Club, Event, Registration, Room, User
+from app.models import Tag, Club, Event, Registration, Room, User
 from app.security import hash_password
 
 TOMSK = timezone(timedelta(hours=7))
@@ -71,6 +71,11 @@ def main() -> None:
             description="Отменено: лектор заболел",
             starts_at=in_days(5, 18, 30), ends_at=in_days(5, 19, 30), capacity=30, status="cancelled",
         )
+        it = Tag(name="IT")
+        yandex.tags = [Tag(name="лекция"), it]
+        git.tags = [it]
+        tournament.tags = [Tag(name="турнир")]
+        stalker.tags = [Tag(name="кино")]
         session.add_all([yandex, tournament, git, stalker, cancelled])
         session.flush()
 

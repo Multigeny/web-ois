@@ -36,8 +36,8 @@ api-up:
 
 # БД
 
-bd-up:
-	docker compose up -d bd
+db-up:
+	docker compose up -d db
 
 psql:
 	docker compose exec db psql -U webois -d webois
@@ -47,9 +47,6 @@ migrate:
 
 migration:
 	docker compose exec api alembic revision --autogenerate -m "$(m)"
-
-db-seed:
-	docker compose exec api python -m app.seed
 
 db-drop:
 	docker compose exec db psql -U webois -d webois -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"

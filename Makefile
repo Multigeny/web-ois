@@ -36,8 +36,8 @@ api-up:
 
 # БД
 
-bd-up:
-	docker compose up -d bd
+db-up:
+	docker compose up -d db
 
 psql:
 	docker compose exec db psql -U webois -d webois
@@ -54,4 +54,4 @@ db-drop:
 db-seed:
 	docker compose exec api python -m app.seed
 
-db-reset: db-drop db-schema db-seed
+db-reset: db-drop migrate db-seed

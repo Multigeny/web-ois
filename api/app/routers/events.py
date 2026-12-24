@@ -7,9 +7,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, with_expression
 
-from app.auth import CurrentUser,  OptionalUser, can_manage, ensure_can_manage
+from app.auth import CurrentUser, OptionalUser, can_manage, ensure_can_manage
 from app.db import SessionDep, violated_constraint
-from app.models import Club, Event, Registration, Room
+from app.models import FREE_SEATS, Club, Event, Room
 from app.schemas import ErrorResponse, EventCreate, EventPage, EventRead, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["Мероприятия"])
@@ -24,17 +24,10 @@ FORBIDDEN = {
 TOMSK = timezone(timedelta(hours=7))
 ACTIVE = ("pending", "published")
 
-TAKEN = (
-    select(func.count())
-    .where(Registration.event_id == Event.id, Registration.status == "active")
-    .correlate(Event)
-    .scalar_subquery()
-)
-
 FOR_READ = (
     selectinload(Event.club),
     selectinload(Event.room),
-    with_expression(Event.free_seats, Event.capacity - TAKEN),
+    with_expression(Event.free_seats, FREE_SEATS),
 )
 
 
@@ -101,6 +94,8 @@ def commit_or_409(session: Session) -> None:
 def list_events(
     session: SessionDep,
     club_id: Annotated[int | None, Query(description="Только мероприятия этого клуба")] = None,
+    room_id: Annotated[int | None, Query(description="Номер аудитории")] = None,
+    q: Annotated[str | None, Query(min_length=2, max_length=50, description="Фрагмент названия")] = None,
     date_from: Annotated[date | None, Query(description="Начиная с даты, включительно")] = None,
     date_to: Annotated[date | None, Query(description="По дату, включительно")] = None,
     page: Annotated[int, Query(ge=1, description="Номер страницы")] = 1,
@@ -109,6 +104,10 @@ def list_events(
     query = select(Event).where(Event.status == "published")
     if club_id is not None:
         query = query.where(Event.club_id == club_id)
+    if room_id is not None:
+        query = query.where(Event.room_id == room_id)
+    if q is not None:
+        query = query.where(Event.title.icontains(q, autoescape=True))
     if date_from is not None:
         query = query.where(Event.starts_at >= datetime.combine(date_from, time.min, TOMSK))
     if date_to is not None:

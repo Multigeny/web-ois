@@ -5,7 +5,7 @@ type ApiOptions = {
     body?: unknown
 }
 
-export async function callApi<T = unknown>(event: H3Event, path: string, options: ApiOptions = {}) {
+export async function callApi<T = unknown>(event: H3Event, path: string, options: ApiOptions = {}): Promise<{ status: number, data: T }> {
     const { apiInternalUrl } = useRuntimeConfig(event)
     const cookie = getRequestHeader(event, 'cookie')
 

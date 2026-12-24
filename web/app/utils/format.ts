@@ -16,6 +16,6 @@ export function formatTimeRange(startIso: string, endIso: string): string {
 
 export function seatsLabel(free: number): string {
   if (free <= 0) return 'мест нет'
-  const word = { one: 'место', few: 'места', many: 'мест', other: 'места' }[plural.select(free)] ?? 'мест'
+  const word = { zero: 'мест', two: 'места', one: 'место', few: 'места', many: 'мест', other: 'места' }[plural.select(free)] ?? 'мест'
   return `осталось ${free} ${word}`
 }

@@ -6,6 +6,8 @@ class Club(BaseModel):
 
     id: int
     name: str
+    slug: str
+    description: str
 
 
 class Room(BaseModel):
@@ -108,3 +110,8 @@ class LoginRequest(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str = Field(examples=["Мероприятие не найдено"])
+
+
+class PasswordChange(BaseModel):
+    old_password: str
+    new_password: str = Field(min_length=15, max_length=128)

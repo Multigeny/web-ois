@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload
 
 from app.auth import CurrentUser
 from app.db import SessionDep
@@ -21,7 +21,7 @@ def my_registrations(user: CurrentUser, session: SessionDep):
         select(Registration.id, Event)
         .join(Event, Event.id == Registration.event_id)
         .where(Registration.user_id == user.id, Registration.status == "active")
-        .options(selectinload(Event.club), selectinload(Event.room))
+        .options(joinedload(Event.club), joinedload(Event.room))
         .order_by(Event.starts_at)
     ).all()
     return [

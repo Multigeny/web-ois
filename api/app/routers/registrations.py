@@ -82,3 +82,23 @@ def list_participants(event_id: int, user: CurrentUser, session: SessionDep):
         {"user_id": u.id, "full_name": u.full_name, "email": u.email, "created_at": r.created_at}
         for r, u in rows
     ]
+
+
+@router.delete("/me", status_code=204, summary="Отменить свою запись", responses={
+    **UNAUTHORIZED,
+    404: {"model": ErrorResponse, "description": "Активной записи нет"},
+    409: {"model": ErrorResponse, "description": "Мероприятие уже началось"},
+})
+def cancel_my_registration(event_id: int, user: CurrentUser, session: SessionDep):
+    event = session.get(Event, event_id, with_for_update=True)
+    registration = session.scalar(select(Registration).where(
+        Registration.event_id == event_id,
+        Registration.user_id == user.id,
+        Registration.status == "active",
+    ))
+    if registration is None:
+        raise HTTPException(404, "Активной записи нет")
+    if event.starts_at <= datetime.now(timezone.utc):
+        raise HTTPException(409, "Мероприятие уже началось")
+    registration.status = "cancelled"
+    session.commit()
